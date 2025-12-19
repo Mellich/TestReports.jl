@@ -179,12 +179,25 @@ function gen_command(runner_code, julia_args, coverage)
     else
         threads_cmd = ``
     end
+    use_compiled_modules = Base.JLOptions().use_compiled_modules
+    compiled_modules_string = if use_compiled_modules == 3
+        "strict"
+    elseif use_compiled_modules == 2
+        "existing"
+    elseif use_compiled_modules == 1
+        "yes"
+    elseif use_compiled_modules == 0
+        "no"
+    else
+        @warn "Unknown value for use_compiled_modules: $use_compiled_modules. Defaulting to 'yes'."
+        "yes"
+    end
 
     cmd = ```
         $(Base.julia_cmd())
         --code-coverage=$(coverage ? "user" : "none")
         --color=$(Base.have_color === nothing ? "auto" : Base.have_color ? "yes" : "no")
-        --compiled-modules=$(Bool(Base.JLOptions().use_compiled_modules) ? "yes" : "no")
+        --compiled-modules=$compiled_modules_string
         --check-bounds=yes
         --depwarn=$(Base.JLOptions().depwarn == 2 ? "error" : "yes")
         --inline=$(Bool(Base.JLOptions().can_inline) ? "yes" : "no")
